@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mograph Studio — Hybrid Millisecond NLE &amp; CapCut Bridge</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/studio.css" />
+</head>
+<body class="studio-shell">
+
+  <!-- ========================================================================
+       ROW 1 — TOP WINDOW MENUBAR (38px)
+       ======================================================================== -->
+  <header class="row-top-menubar">
+    <!-- Left: Folder Switcher + Active Draft Name -->
+    <div class="top-menubar-left">
+      <button
+        id="btn-folder-switcher"
+        type="button"
+        class="nle-icon-btn"
+        title="Toggle CapCut Draft Root Path Bar"
+        aria-label="Toggle CapCut Draft Root Path Bar"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+        </svg>
+      </button>
+      <h1 id="top-draft-title" class="top-draft-heading">Draft: 0927</h1>
+      <span id="top-draft-subtitle" class="top-draft-sub">CapCut Desktop Bridge</span>
+    </div>
+
+    <!-- Center: Clean Menu Items with explicit 16px gap -->
+    <nav class="top-menubar-nav" aria-label="Main Menu">
+      <button type="button" data-menu-action="file" class="menubar-item">File</button>
+      <button type="button" data-menu-action="edit" class="menubar-item">Edit</button>
+      <button type="button" data-menu-action="keyframes" class="menubar-item">Keyframes</button>
+      <button type="button" data-menu-action="presets" class="menubar-item">Presets</button>
+      <button type="button" data-menu-action="view" class="menubar-item">View</button>
+    </nav>
+
+    <!-- Right: Backup Protection Badge + Options Icon -->
+    <div class="top-menubar-right">
+      <button
+        id="top-backup-badge"
+        type="button"
+        class="backup-status-pill"
+        title="Click to create or verify golden .orig_bak backup"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z" />
+        </svg>
+        <span id="top-backup-text">Cloud/Local Protected</span>
+      </button>
+
+      <button
+        id="btn-top-options"
+        type="button"
+        class="nle-icon-btn"
+        title="Toggle Root Directory Scanner"
+        aria-label="Project Options"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="8.5" cy="12" r="1" fill="currentColor" />
+          <circle cx="12" cy="12" r="1" fill="currentColor" />
+          <circle cx="15.5" cy="12" r="1" fill="currentColor" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Collapsible Root Path Scanner Bar -->
+  <div id="project-root-bar" class="project-root-bar hidden">
+    <div class="root-bar-left">
+      <label for="root-path-input" class="actionbar-label">CapCut Drafts Folder:</label>
+      <input
+        id="root-path-input"
+        type="text"
+        class="root-path-input"
+        value=""
+        placeholder="C:\Users\&lt;username&gt;\AppData\Local\CapCut\User Data\Projects\com.lveditor.draft\"
+      />
+      <button id="btn-scan" type="button" class="nle-pill">Scan Folder</button>
+    </div>
+    <div class="root-bar-right">
+      <span class="actionbar-label">Time Unit:</span>
+      <button id="btn-unit-toggle" type="button" class="nle-pill mono-num">
+        ms (Milliseconds)
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       ROW 2 — UPPER SPLIT WORKSPACE (52% height)
+       ======================================================================== -->
+  <div class="row-upper-workspace">
+
+    <!-- LEFT PANE (64% width): Clean Stage Viewer -->
+    <section class="stage-viewer-pane" aria-label="Stage Viewer">
+      
+      <!-- Stage Sub-Header (38px) -->
+      <div class="stage-subheader">
+        <!-- Left: Aspect frame guides icon button -->
+        <button
+          id="btn-stage-guides"
+          type="button"
+          class="nle-icon-btn active"
+          title="Toggle Safe Area &amp; Center Crosshair Guides"
+          aria-label="Toggle Stage Guides"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+          </svg>
+        </button>
+
+        <!-- Center: Active Timeline & Clip Name + Interactive Aspect Ratio Preset Dropdown -->
+        <div class="stage-title-group">
+          <span id="stage-clip-title" class="stage-clip-title">
+            Timeline 1 - Select a Clip
+          </span>
+          <label for="stage-aspect-select" class="sr-only">Stage Aspect Ratio Preset</label>
+          <select
+            id="stage-aspect-select"
+            class="stage-aspect-select"
+            title="Switch Preview Aspect Ratio"
+          >
+            <option id="stage-aspect-auto-opt" value="auto">Auto (1067x1920 || 30 fps)</option>
+            <option value="9:16">9:16 Vertical (1080x1920)</option>
+            <option value="16:9">16:9 Landscape (1920x1080)</option>
+            <option value="1:1">1:1 Square (1080x1080)</option>
+            <option value="4:5">4:5 Social (1080x1350)</option>
+          </select>
+        </div>
+
+        <!-- Right: Stage Tool Pills -->
+        <div class="stage-tools-group">
+          <button
+            id="btn-stage-tool-transform"
+            type="button"
+            class="nle-icon-btn active"
+            title="Drafts &amp; Clips Media Bin"
+            aria-label="Drafts and Clips Media Bin"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z" />
+            </svg>
+          </button>
+          <button
+            id="btn-stage-tool-curve"
+            type="button"
+            class="nle-icon-btn"
+            title="Switch Right Drawer to Cubic-Bezier Graph"
+            aria-label="Open Cubic-Bezier Graph"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17c3-6 6-6 9 0s6 6 9 0" />
+            </svg>
+          </button>
+          <button
+            id="btn-stage-tool-color"
+            type="button"
+            class="nle-icon-btn"
+            title="Switch Right Drawer to Clip Inspector"
+            aria-label="Open Clip Inspector"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="8" r="1.5" fill="#FACC15" />
+              <circle cx="8.5" cy="14" r="1.5" fill="#3B82F6" />
+              <circle cx="15.5" cy="14" r="1.5" fill="#EC4899" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Center Stage (#0D0E11): Pure Unobstructed <canvas> Preview -->
+      <div id="stage-canvas-container" class="stage-canvas-well">
+        <canvas id="stage-canvas"></canvas>
+      </div>
+
+      <!-- Stage Transport Footer (40px) -->
+      <div class="stage-transport-footer">
+        <!-- Left: Timecode Pill (<< 00:03.118 >>) -->
+        <div class="transport-pill-group">
+          <button
+            id="btn-step-back"
+            type="button"
+            class="transport-step-btn"
+            title="Step Back 10 Milliseconds (-10ms)"
+            aria-label="Step Back 10 Milliseconds"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18.75 19.5l-7.5-7.5 7.5-7.5m-6 15L5.25 12l7.5-7.5" />
+            </svg>
+          </button>
+          <span id="transport-timecode" class="transport-timecode-readout mono-num">
+            00:00.000
+          </span>
+          <button
+            id="btn-step-fwd"
+            type="button"
+            class="transport-step-btn"
+            title="Step Forward 10 Milliseconds (+10ms)"
+            aria-label="Step Forward 10 Milliseconds"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 4.5l7.5 7.5-7.5 7.5m-6-15l7.5 7.5-7.5 7.5" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Center: Transport Controls (|<, Stop, Play, >|) -->
+        <div class="transport-pill-group">
+          <button
+            id="btn-jump-start"
+            type="button"
+            class="transport-step-btn"
+            title="Jump to Start of Selected Clip or Timeline"
+            aria-label="Jump to Start"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 6v12M18 6l-8 6 8 6V6z" />
+            </svg>
+          </button>
+          <button
+            id="btn-stop"
+            type="button"
+            class="transport-step-btn"
+            title="Stop and Return to Start"
+            aria-label="Stop Playback"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="5" y="5" width="14" height="14" rx="1.5" />
+            </svg>
+          </button>
+          <button
+            id="btn-play-toggle"
+            type="button"
+            class="transport-step-btn"
+            title="Play / Pause Preview"
+            aria-label="Play or Pause Preview"
+          >
+            <svg id="icon-play-triangle" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 4.75L19.25 12 6 19.25V4.75z" />
+            </svg>
+          </button>
+          <button
+            id="btn-jump-end"
+            type="button"
+            class="transport-step-btn"
+            title="Jump to End of Selected Clip"
+            aria-label="Jump to End"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M18 6v12M6 6l8 6-8 6V6z" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Right: Fit to screen selector + Reset view button -->
+        <div class="stage-tools-group">
+          <label for="stage-fit-select" class="sr-only">Stage Zoom Mode</label>
+          <select id="stage-fit-select" class="stage-aspect-select">
+            <option value="fit">Fit to screen</option>
+            <option value="fill">Fill stage (90%)</option>
+            <option value="100">100% Scale</option>
+          </select>
+          <button
+            id="btn-stage-expand"
+            type="button"
+            class="nle-icon-btn"
+            title="Center Stage &amp; Reset Zoom"
+            aria-label="Center Stage"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6m0 0v6m0-6l-7 7M9 21H3m0 0v-6m0 6l7-7" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT PANE (36% width): Tabbed Media & Curve Drawer -->
+    <aside class="right-drawer-pane" aria-label="Studio Media, Velocity Curve, and Inspector Drawer">
+
+      <!-- Drawer Header (38px) -->
+      <div class="drawer-header-bar">
+        <!-- Left/Center: View Switcher Tabs -->
+        <div class="drawer-tabs-group" role="tablist" aria-label="Right Drawer Views">
+          <button
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-drawer-tab="media"
+            class="drawer-tab-btn active"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FACC15" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+            </svg>
+            <span>Drafts &amp; Clips</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-drawer-tab="bezier"
+            class="drawer-tab-btn"
+          >
+            <span>Bezier Graph</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-drawer-tab="amxml"
+            class="drawer-tab-btn"
+          >
+            <span>AM Transpiler</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-drawer-tab="inspector"
+            class="drawer-tab-btn"
+          >
+            <span>Inspector</span>
+          </button>
+        </div>
+
+        <!-- Right: Filter / Rescan icons -->
+        <div class="stage-tools-group">
+          <button
+            id="btn-filter-type"
+            type="button"
+            class="nle-icon-btn"
+            title="Cycle Clip Filter (All / Video / Text / Audio)"
+            aria-label="Cycle Clip Filter"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h12m-12 5.25h7.5" />
+            </svg>
+          </button>
+          <button
+            id="btn-refresh-drafts"
+            type="button"
+            class="nle-icon-btn"
+            title="Rescan Local CapCut Drafts"
+            aria-label="Rescan Local CapCut Drafts"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75h6.5v6.5h-6.5v-6.5zM13.75 3.75h6.5v6.5h-6.5v-6.5zM3.75 13.75h6.5v6.5h-6.5v-6.5zM13.75 13.75h6.5v6.5h-6.5v-6.5z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Drawer Body (Multi-View Container) -->
+      <div class="drawer-body-area">
+
+        <!-- VIEW 1: DRAFTS & CLIPS MEDIA BIN -->
+        <div id="drawer-pane-media" class="drawer-view-pane">
+          <!-- Draft Project Selector Strip -->
+          <div class="drafts-strip-bar">
+            <span class="actionbar-label">Drafts:</span>
+            <div id="drafts-pills-container" class="drafts-strip-pills">
+              <span class="actionbar-label">Scanning...</span>
+            </div>
+          </div>
+
+          <!-- Clips Media Thumbnail Grid -->
+          <div id="media-clips-grid" class="media-clips-grid">
+            <div class="actionbar-label">Loading CapCut draft clips...</div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: INTERACTIVE CUBIC-BEZIER GRAPH -->
+        <div id="drawer-pane-bezier" class="drawer-view-pane hidden">
+          <!-- Preset Buttons Bar -->
+          <div class="bezier-preset-strip">
+            <div class="stage-tools-group" style="gap: 4px; flex-wrap: nowrap;">
+              <button type="button" data-bezier-preset="0.00,0.00,1.00,1.00" class="bezier-preset-btn" title="Linear [0, 0, 1, 1]">Linear</button>
+              <button type="button" data-bezier-preset="0.16,1.00,0.30,1.00" class="bezier-preset-btn" title="Ease Out [0.16, 1, 0.3, 1]">Ease Out</button>
+              <button type="button" data-bezier-preset="0.05,0.95,0.15,1.00" class="bezier-preset-btn" title="AM Fast Snap [0.05, 0.95, 0.15, 1.0]">AM Fast Snap</button>
+              <button type="button" data-bezier-preset="0.18,0.89,0.32,1.28" class="bezier-preset-btn active" title="Overshoot Bounce [0.18, 0.89, 0.32, 1.28]">Overshoot Bounce</button>
+              <button type="button" data-bezier-preset="0.65,0.00,0.35,1.00" class="bezier-preset-btn" title="Ease In Out [0.65, 0, 0.35, 1]">Ease In Out</button>
+            </div>
+            <span id="bezier-readout-badge" class="mono-num" style="color: #3B82F6; font-size: 10.5px; white-space: nowrap;">
+              cubicBezier(0.18, 0.89, 0.32, 1.28)
+            </span>
+          </div>
+
+          <!-- Interactive HiDPI Bezier Canvas -->
+          <div id="bezier-canvas-container" class="stage-canvas-well">
+            <canvas id="bezier-canvas"></canvas>
+          </div>
+
+          <!-- Two-Way Bound Numeric Coordinate Inputs (x1, y1, x2, y2) -->
+          <div class="bezier-inputs-bar">
+            <div class="bezier-coord-group">
+              <span style="width: 7px; height: 7px; border-radius: 9999px; background: #00E5FF; display: inline-block;"></span>
+              <span class="actionbar-label" style="margin: 0;">P1:</span>
+              <label for="bezier-input-x1" class="sr-only">P1 X1</label>
+              <input id="bezier-input-x1" type="number" step="0.01" min="0" max="1" value="0.18" class="bezier-num-input" title="P1 X1 [0.0 to 1.0]" />
+              <label for="bezier-input-y1" class="sr-only">P1 Y1</label>
+              <input id="bezier-input-y1" type="number" step="0.01" min="-0.35" max="1.35" value="0.89" class="bezier-num-input" title="P1 Y1 [-0.35 to 1.35]" />
+              <span id="bezier-p1-readout" class="mono-num sr-only">0.180, 0.890</span>
+            </div>
+
+            <div class="bezier-coord-group">
+              <span style="width: 7px; height: 7px; border-radius: 9999px; background: #FACC15; display: inline-block;"></span>
+              <span class="actionbar-label" style="margin: 0;">P2:</span>
+              <label for="bezier-input-x2" class="sr-only">P2 X2</label>
+              <input id="bezier-input-x2" type="number" step="0.01" min="0" max="1" value="0.32" class="bezier-num-input" title="P2 X2 [0.0 to 1.0]" />
+              <label for="bezier-input-y2" class="sr-only">P2 Y2</label>
+              <input id="bezier-input-y2" type="number" step="0.01" min="-0.35" max="1.35" value="1.28" class="bezier-num-input" title="P2 Y2 [-0.35 to 1.35]" />
+              <span id="bezier-p2-readout" class="mono-num sr-only">0.320, 1.280</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2.5: ALIGHT MOTION XML TRANSPILER & KINETIC TYPOGRAPHY ENGINE -->
+        <div id="drawer-pane-amxml" class="drawer-view-pane hidden" style="overflow-y: auto; padding: 10px; gap: 10px;">
+          <!-- 1. Alight Motion XML Importer & Transpiler Card -->
+          <div class="inspector-card" style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-weight: 600;">Alight Motion XML Preset Transpiler</span>
+              <button id="btn-load-sample-am" type="button" class="bezier-preset-btn" title="Load Sample Alight Motion XML Preset">
+                Load Sample XML
+              </button>
+            </div>
+
+            <!-- Drag and Drop XML Zone -->
+            <div id="am-xml-dropzone" class="am-dropzone" role="button" tabindex="0" title="Drop .xml or .amproj file here or click to browse">
+              <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FACC15" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+                <span id="am-dropzone-label" style="font-size: 11px; color: #D1D5DB; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  Drop Alight Motion .xml / .amproj or click to upload
+                </span>
+              </div>
+              <span class="bezier-preset-btn">Browse</span>
+              <input id="am-xml-file-input" type="file" accept=".xml,.amproj,text/xml" class="sr-only" />
+            </div>
+
+            <!-- Editable AM XML Source -->
+            <label for="am-xml-textarea" class="sr-only">Alight Motion XML Source</label>
+            <textarea id="am-xml-textarea" class="am-xml-editor" spellcheck="false"></textarea>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <span id="am-parsed-summary" class="mono-num actionbar-label" style="font-size: 10.5px; color: #2DD4BF; overflow: hidden; text-overflow: ellipsis;">
+                Ready: 1080x1920 @ 60fps
+              </span>
+              <button
+                id="btn-apply-am-preset"
+                type="button"
+                class="nle-pill nle-pill-amber"
+                style="height: 26px;"
+                title="Transpile AM XML and apply directly to active CapCut segment"
+              >
+                <span>Apply AM Preset to Active Segment</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Sub-Frame Kinetic Typography Generator Card -->
+          <div class="inspector-card" style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-weight: 600;">Sub-Frame Kinetic Typography Engine</span>
+              <span id="kinetic-char-badge" class="mono-num actionbar-label" style="color: #FACC15;">35ms Stagger</span>
+            </div>
+
+            <div class="inspector-prop-grid">
+              <div class="inspector-prop-cell">
+                <label for="kinetic-stagger-input" class="actionbar-label" style="margin: 0;">Stagger (ms)</label>
+                <input id="kinetic-stagger-input" type="number" step="5" min="5" max="250" value="35" class="bezier-num-input" />
+              </div>
+              <div class="inspector-prop-cell">
+                <label for="kinetic-duration-input" class="actionbar-label" style="margin: 0;">Char Dur (ms)</label>
+                <input id="kinetic-duration-input" type="number" step="10" min="40" max="1000" value="185" class="bezier-num-input" />
+              </div>
+            </div>
+
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <label for="kinetic-style-select" class="sr-only">Kinetic Animation Style</label>
+              <select id="kinetic-style-select" class="stage-aspect-select" style="flex: 1; height: 26px;">
+                <option value="dropBounce">Style: Drop-In + Bounce (Pos Y &amp; Alpha)</option>
+                <option value="elasticRise">Style: Elastic Rise Overshoot</option>
+                <option value="waveCascade">Style: Sub-Frame Wave Cascade</option>
+              </select>
+
+              <button
+                id="btn-apply-kinetic-text"
+                type="button"
+                class="nle-pill"
+                style="height: 26px; border-color: rgba(250, 204, 21, 0.45); color: #FACC15;"
+                title="Generate staggered sub-frame kinetic typography keyframes and preview on stage"
+              >
+                <span>Generate Kinetic Text</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: INSPECTOR & RAW JSON -->
+        <div id="drawer-pane-inspector" class="drawer-view-pane hidden" style="overflow-y: auto; padding: 10px; gap: 10px;">
+          <div class="inspector-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #2A2C32;">
+              <span style="font-weight: 600;">Clip Transform Properties</span>
+              <span id="telemetry-seg-type" style="color: #FACC15; font-size: 11px;">None</span>
+            </div>
+            <div class="inspector-prop-grid">
+              <div class="inspector-prop-cell">
+                <span class="actionbar-label">Pos X / Y</span>
+                <span id="telemetry-pos" class="mono-num">0.000, 0.000</span>
+              </div>
+              <div class="inspector-prop-cell">
+                <span class="actionbar-label">Scale X / Y</span>
+                <span id="telemetry-scale" class="mono-num" style="color: #FACC15;">1.000, 1.000</span>
+              </div>
+              <div class="inspector-prop-cell">
+                <span class="actionbar-label">Rotation</span>
+                <span id="telemetry-rot" class="mono-num">0.00 deg</span>
+              </div>
+              <div class="inspector-prop-cell">
+                <span class="actionbar-label">Opacity</span>
+                <span id="telemetry-alpha" class="mono-num">1.000</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+              <span style="font-weight: 600;">Sub-Frame Keyframes</span>
+              <span id="kf-table-summary" class="mono-num actionbar-label">0 Channels</span>
+            </div>
+            <div style="max-height: 115px; overflow-y: auto;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 11px; text-align: left;">
+                <thead>
+                  <tr style="border-bottom: 1px solid #2A2C32; color: #9CA3AF;">
+                    <th style="padding: 4px 6px;">Channel</th>
+                    <th style="padding: 4px 6px;">Offset</th>
+                    <th style="padding: 4px 6px;">Value</th>
+                    <th style="padding: 4px 6px;">Curve</th>
+                  </tr>
+                </thead>
+                <tbody id="kf-breakdown-tbody" class="mono-num">
+                  <tr>
+                    <td colspan="4" style="padding: 8px 6px; color: #9CA3AF;">No keyframes on selected segment.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="inspector-card" style="flex: 1; min-height: 110px; display: flex; flex-direction: column;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+              <span style="font-weight: 600;">CapCut common_keyframes JSON</span>
+              <span id="inspector-seg-id" class="mono-num actionbar-label" style="max-width: 140px; overflow: hidden; text-overflow: ellipsis;">None</span>
+            </div>
+            <pre id="keyframe-json-inspector" class="mono-num" style="flex: 1; margin: 0; padding: 8px; border-radius: 5px; background: #0D0E11; overflow: auto; font-size: 10.5px; user-select: text;">[]</pre>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Drawer Footer (40px) -->
+      <div class="drawer-footer-bar">
+        <div class="stage-tools-group">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FACC15" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8l3 6-3-1.5L9 14l3-6z" />
+          </svg>
+          <span id="drawer-kf-count" class="actionbar-label">Markers (0 KF)</span>
+        </div>
+
+        <div id="drawer-items-summary" class="actionbar-label">
+          0 Items || Unprotected
+        </div>
+
+        <button
+          id="btn-drawer-restore"
+          type="button"
+          class="nle-pill"
+          disabled
+          title="Restore untouched .orig_bak over draft_content.json"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75" />
+          </svg>
+          <span>Restore</span>
+        </button>
+      </div>
+
+    </aside>
+
+  </div>
+
+  <!-- ========================================================================
+       ROW 3 — MID-SCREEN CONTEXTUAL ACTION BAR (44px)
+       ======================================================================== -->
+  <section class="row-mid-actionbar" aria-label="Clip Actions Toolbar">
+    <!-- Left Pill Controls -->
+    <div class="actionbar-left-group">
+      <button
+        id="btn-cycle-clip"
+        type="button"
+        class="nle-pill"
+        title="Select Next Segment in Timeline"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FACC15" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L2 8.5 12 14l10-5.5L12 3zM2 15.5L12 21l10-5.5" />
+        </svg>
+        <span>Select Clip</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9" />
+        </svg>
+      </button>
+
+      <button
+        id="btn-open-velocity"
+        type="button"
+        class="nle-pill"
+        title="Open Interactive Cubic-Bezier Velocity Graph"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2">
+          <circle cx="8" cy="16" r="3" />
+          <circle cx="16" cy="8" r="3" />
+          <path stroke-linecap="round" d="M10.5 13.5L13.5 10.5" />
+        </svg>
+        <span>Velocity Curve</span>
+      </button>
+
+      <button
+        id="btn-preview-popin"
+        type="button"
+        class="nle-pill"
+        title="Load Sub-Frame Millisecond (0ms -> 85.5ms -> 165.2ms) Pop-In Curve"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
+        </svg>
+        <span>MS Pop-In Preset</span>
+      </button>
+
+      <button
+        id="btn-import-amxml"
+        type="button"
+        class="nle-pill"
+        title="Load Alight Motion XML Cubic-Bezier Snap Preset"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+        </svg>
+        <span>Import AM XML</span>
+      </button>
+
+      <!-- Sprint 2: Sub-Frame Keyframe Authoring Controls -->
+      <div class="stage-tools-group" style="padding-left: 6px; border-left: 1px solid #2A2C32;">
+        <label for="kf-channel-select" class="sr-only">Keyframe Property Channel</label>
+        <select id="kf-channel-select" class="stage-aspect-select" style="height: 28px;" title="Active Keyframe Property Channel">
+          <option value="scale">Channel: Scale (X &amp; Y)</option>
+          <option value="posX">Channel: Position X</option>
+          <option value="posY">Channel: Position Y</option>
+          <option value="rotation">Channel: Rotation</option>
+          <option value="alpha">Channel: Opacity</option>
+        </select>
+
+        <label for="kf-value-input" class="sr-only">Keyframe Value</label>
+        <input
+          id="kf-value-input"
+          type="number"
+          step="0.05"
+          value="1.00"
+          class="bezier-num-input"
+          style="height: 28px; width: 62px;"
+          title="Property Value at Playhead"
+        />
+
+        <button
+          id="btn-add-kf"
+          type="button"
+          class="nle-pill"
+          title="Add or Update Keyframe at Playhead (Shortcut: K)"
+        >
+          <span style="color: #FACC15; font-size: 11px;">◆</span>
+          <span>+ Add KF</span>
+        </button>
+
+        <button
+          id="btn-delete-kf"
+          type="button"
+          class="nle-icon-btn"
+          title="Delete Selected Keyframe (Shortcut: Delete / Backspace)"
+          aria-label="Delete Selected Keyframe"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Action Pills -->
+    <div class="actionbar-right-group">
+      <span class="actionbar-label">Actions with clip:</span>
+
+      <button
+        id="btn-backup-now"
+        type="button"
+        class="nle-pill"
+        disabled
+        title="Create untouched .orig_bak and rolling .last_bak"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+        </svg>
+        <span>Backup Now</span>
+      </button>
+
+      <button
+        id="btn-restore-orig"
+        type="button"
+        class="nle-pill"
+        disabled
+        title="Restore untouched .orig_bak over draft_content.json"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+        </svg>
+        <span>Restore Orig</span>
+      </button>
+
+      <button
+        id="btn-test-inject"
+        type="button"
+        class="nle-pill nle-pill-amber"
+        disabled
+        title="Inject authored or transpiled sub-frame keyframes into CapCut draft_content.json"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <span>Inject Keyframes to CapCut</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       ROW 4 — RICH MILLISECOND TIMELINE & RIGHT METER (240px)
+       ======================================================================== -->
+  <section class="row-timeline-area" aria-label="Millisecond Timeline and Signal Meter">
+    
+    <!-- Main Timeline Area -->
+    <div id="timeline-main-area" class="timeline-main-well">
+      
+      <!-- Millisecond Ruler (28px) -->
+      <div id="timeline-ruler-wrapper" class="timeline-ruler-bar">
+        <canvas id="timeline-ruler-canvas"></canvas>
+        <!-- White Playhead Rounded Top Cap (12px x 18px) -->
+        <div id="timeline-playhead-cap" class="tl-playhead-cap" style="left: 0px;"></div>
+      </div>
+
+      <!-- Scrollable Track Lanes Container -->
+      <div id="timeline-scroll-area" class="timeline-tracks-scroll">
+        <div id="timeline-tracks-container" style="min-width: 100%; min-height: 100%; position: relative;"></div>
+      </div>
+
+      <!-- Full-Height Crisp 2px White Playhead Line -->
+      <div id="timeline-playhead-line" class="tl-playhead-line" style="left: 0px;"></div>
+
+    </div>
+
+    <!-- Right Vertical Velocity / Signal Meter (38px) -->
+    <aside class="timeline-meter-aside" aria-label="Velocity Signal Meter">
+      <div class="meter-scale-col mono-num">
+        <span>0</span>
+        <span>10</span>
+        <span>20</span>
+        <span>30</span>
+        <span>40</span>
+        <span>50</span>
+      </div>
+      <div id="velocity-meter-leds-left" class="meter-led-col"></div>
+      <div id="velocity-meter-leds-right" class="meter-led-col"></div>
+    </aside>
+
+  </section>
+
+  <!-- ========================================================================
+       ROW 5 — BOTTOM WORKSPACE MODE DOCK (36px)
+       ======================================================================== -->
+  <footer class="row-bottom-dock" aria-label="Workspace Mode Dock">
+    
+    <!-- Left: Home & Settings Icons + Live Status Readout -->
+    <div class="dock-left-group">
+      <button
+        id="btn-dock-home"
+        type="button"
+        class="nle-icon-btn"
+        title="Return Playhead to 00:00.000"
+        aria-label="Home"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M11.47 3.84a.75.75 0 011.06 0l8.69 8.69a.75.75 0 101.06-1.06l-8.689-8.69a2.25 2.25 0 00-3.182 0l-8.69 8.69a.75.75 0 001.061 1.06l8.69-8.69z" />
+          <path d="M12 5.432l8.159 8.159c.03.03.06.058.091.086v6.198c0 1.035-.84 1.875-1.875 1.875H15a.75.75 0 01-.75-.75v-4.5a.75.75 0 00-.75-.75h-3a.75.75 0 00-.75.75V21a.75.75 0 01-.75.75H5.625a1.875 1.875 0 01-1.875-1.875v-6.198a2.29 2.29 0 00.091-.086L12 5.43z" />
+        </svg>
+      </button>
+      <button
+        id="btn-dock-settings"
+        type="button"
+        class="nle-icon-btn"
+        title="Toggle CapCut Root Path &amp; Time Unit Bar"
+        aria-label="Settings"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 011.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.56.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.893.149c-.425.07-.765.383-.93.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 01-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.397.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 01-.12-1.45l.527-.737c.25-.35.273-.806.108-1.204-.165-.397-.505-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.107-1.204l-.527-.738a1.125 1.125 0 01.12-1.45l.773-.773a1.125 1.125 0 011.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </button>
+
+      <!-- Subtle Status Message Pill -->
+      <div class="dock-status-pill">
+        <span id="status-indicator-dot" class="dock-status-dot"></span>
+        <span id="studio-log-message" class="dock-status-text">Ready</span>
+      </div>
+    </div>
+
+    <!-- Center: Mode Tabs with 20px gap & 2px Yellow-Lime Bottom Indicator Bar -->
+    <nav class="dock-mode-nav" aria-label="Workspace Modes">
+      <button type="button" data-dock-mode="media" class="dock-mode-tab active">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FACC15" stroke-width="2">
+          <circle cx="6" cy="6" r="3" />
+          <circle cx="6" cy="18" r="3" />
+          <path stroke-linecap="round" d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12" />
+        </svg>
+        <span>Timeline</span>
+      </button>
+
+      <button type="button" data-dock-mode="bezier" class="dock-mode-tab">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 17c3-6 6-6 9 0s6 6 9 0" />
+        </svg>
+        <span>Velocity Curve</span>
+      </button>
+
+      <button type="button" data-dock-mode="amxml" class="dock-mode-tab">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+        </svg>
+        <span>AM Transpiler</span>
+      </button>
+
+      <button type="button" data-dock-mode="inspector" class="dock-mode-tab">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m9-9H3" />
+        </svg>
+        <span>Inspector</span>
+      </button>
+
+      <button type="button" data-dock-mode="json" class="dock-mode-tab">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5" />
+        </svg>
+        <span>Raw JSON</span>
+      </button>
+    </nav>
+
+    <!-- Right: Timeline Zoom + History + Undo/Redo -->
+    <div class="dock-right-group">
+      <label for="timeline-zoom-range" class="actionbar-label">Zoom</label>
+      <input
+        id="timeline-zoom-range"
+        type="range"
+        min="1"
+        max="16"
+        step="0.5"
+        value="1"
+        style="width: 64px; accent-color: #FACC15;"
+        aria-label="Timeline Horizontal Zoom"
+      />
+
+      <button
+        id="btn-history-log"
+        type="button"
+        class="nle-pill"
+        title="Restore Previous Rolling Backup (.last_bak)"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span>History</span>
+      </button>
+
+      <button
+        id="btn-undo-last"
+        type="button"
+        class="nle-icon-btn"
+        title="Undo Last Injection (Restore .last_bak)"
+        aria-label="Undo"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+        </svg>
+      </button>
+
+      <button
+        id="btn-redo-inject"
+        type="button"
+        class="nle-icon-btn"
+        title="Re-apply Sub-Frame Pop-In"
+        aria-label="Redo"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3" />
+        </svg>
+      </button>
+    </div>
+
+  </footer>
+
+  <!-- Global Master Injection Confirmation Toast -->
+  <div id="injection-toast" class="injection-toast hidden" role="status" aria-live="polite">
+    <svg width="16" height="16" style="width: 16px; height: 16px; color: #22C55E;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <circle cx="12" cy="12" r="9" />
+      <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75" />
+    </svg>
+    <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+      <span id="injection-toast-title" style="font-size: 11.5px; font-weight: 600; color: #F3F4F6;">
+        Injected Keyframes to CapCut
+      </span>
+      <span id="injection-toast-detail" class="mono-num" style="font-size: 10.5px; color: #2DD4BF;">
+        ORIG_BAK LOCKED
+      </span>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
